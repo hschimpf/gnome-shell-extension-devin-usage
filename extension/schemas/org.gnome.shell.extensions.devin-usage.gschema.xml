@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.devin-usage" path="/org/gnome/shell/extensions/devin-usage/">
+
+    <key name="refresh-interval" type="i">
+      <range min="30" max="3600"/>
+      <default>300</default>
+      <summary>Refresh interval</summary>
+      <description>How often the quota endpoint is polled, in seconds.</description>
+    </key>
+
+    <key name="panel-bars" type="s">
+      <choices>
+        <choice value="both"/>
+        <choice value="daily"/>
+        <choice value="weekly"/>
+      </choices>
+      <default>'both'</default>
+      <summary>Quota bars shown in the panel</summary>
+    </key>
+
+    <key name="panel-percentage" type="s">
+      <choices>
+        <choice value="off"/>
+        <choice value="daily"/>
+        <choice value="weekly"/>
+      </choices>
+      <default>'daily'</default>
+      <summary>Percentage label shown in the panel</summary>
+      <description>Which quota window the panel percentage reports, or off to hide it.</description>
+    </key>
+
+    <key name="warn-threshold" type="i">
+      <range min="0" max="100"/>
+      <default>80</default>
+      <summary>Warning alert threshold (percent used)</summary>
+      <description>Notify when a quota window's usage reaches this percentage. 0 disables.</description>
+    </key>
+
+    <key name="critical-threshold" type="i">
+      <range min="0" max="100"/>
+      <default>95</default>
+      <summary>Critical alert threshold (percent used)</summary>
+      <description>Notify when a quota window's usage reaches this percentage. 0 disables.</description>
+    </key>
+
+    <key name="api-key" type="s">
+      <default>''</default>
+      <summary>API key override</summary>
+      <description>Devin API key. When empty, the key is read from the Devin CLI credentials file.</description>
+    </key>
+
+  </schema>
+</schemalist>

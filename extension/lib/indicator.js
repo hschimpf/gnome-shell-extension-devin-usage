@@ -1,0 +1,302 @@
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import St from 'gi://St';
+
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+
+import {UsageBar, colorForUsage} from './usageBar.js';
+import * as Format from './format.js';
+
+/**
+ * The panel indicator: a compact pill with the Devin icon, one or two mini
+ * quota bars and an optional percentage label, plus a dropdown menu with the
+ * detailed quota windows, overage balance and billing cycle.
+ */
+export class DevinIndicator extends PanelMenu.Button {
+    /**
+     * @param {object} extension the Extension instance (path, openPreferences)
+     * @param {Gio.Settings} settings extension settings
+     * @param {object} callbacks {onMenuOpen, onRefresh, webappUrl}
+     */
+    constructor(extension, settings, callbacks) {
+        super(0.0, 'Devin Usage');
+
+        this._extension = extension;
+        this._settings = settings;
+        this._callbacks = callbacks;
+        this._snapshot = null;
+        this._syncError = null;
+        this._hasCredentials = true;
+
+        // --- Panel pill -------------------------------------------------
+        this._pill = new St.BoxLayout({
+            style_class: 'du-pill',
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+
+        const iconFile = Gio.File.new_for_path(`${extension.path}/devin-symbolic.svg`);
+        this._pill.add_child(new St.Icon({
+            gicon: new Gio.FileIcon({file: iconFile}),
+            style_class: 'du-pill-icon system-status-icon',
+        }));
+
+        this._barsBox = new St.BoxLayout({
+            style_class: 'du-panel-bars',
+            vertical: true,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        this._dailyPanelBar = new UsageBar('panel');
+        this._weeklyPanelBar = new UsageBar('panel');
+        this._pill.add_child(this._barsBox);
+
+        this._percentLabel = new St.Label({
+            style_class: 'du-panel-percent',
+            y_align: Clutter.ActorAlign.CENTER,
+            text: '',
+        });
+        this._pill.add_child(this._percentLabel);
+
+        this.add_child(this._pill);
+
+        this.menu.connect('open-state-changed', (menu, isOpen) => {
+            if (isOpen) {
+                this._rebuildMenu();
+                this._callbacks.onMenuOpen();
+            }
+        });
+
+        this._layoutPanel();
+        this._syncPanel();
+        this._rebuildMenu();
+    }
+
+    /** Re-render after panel display settings changed. */
+    updateDisplaySettings() {
+        this._layoutPanel();
+        this._syncPanel();
+    }
+
+    /**
+     * @param {object|null} snapshot parsed quota snapshot, null when unknown
+     * @param {{syncError?: string|null, hasCredentials?: boolean}} meta
+     */
+    setSnapshot(snapshot, meta = {}) {
+        this._snapshot = snapshot;
+        this._syncError = meta.syncError ?? null;
+        this._hasCredentials = meta.hasCredentials ?? true;
+        this._syncPanel();
+        this._rebuildMenu();
+    }
+
+    // --- Panel -----------------------------------------------------------
+
+    _layoutPanel() {
+        this._barsBox.remove_all_children();
+        const bars = this._settings.get_string('panel-bars');
+        if (bars === 'daily' || bars === 'both')
+            this._barsBox.add_child(this._dailyPanelBar.actor);
+        if (bars === 'weekly' || bars === 'both')
+            this._barsBox.add_child(this._weeklyPanelBar.actor);
+    }
+
+    _syncPanel() {
+        const warnAt = this._settings.get_int('warn-threshold');
+        const criticalAt = this._settings.get_int('critical-threshold');
+
+        const syncBar = (bar, window) => {
+            if (!window) {
+                bar.update(null);
+                return;
+            }
+            bar.update(
+                (100 - window.usedPct) / 100,
+                colorForUsage(window.usedPct, warnAt, criticalAt),
+            );
+        };
+
+        syncBar(this._dailyPanelBar, this._snapshot?.daily ?? null);
+        syncBar(this._weeklyPanelBar, this._snapshot?.weekly ?? null);
+
+        const pctSource = this._settings.get_string('panel-percentage');
+        const window = pctSource === 'daily'
+            ? this._snapshot?.daily
+            : pctSource === 'weekly'
+                ? this._snapshot?.weekly
+                : null;
+
+        if (pctSource === 'off' || !window) {
+            this._percentLabel.visible = pctSource !== 'off' && this._snapshot === null;
+            this._percentLabel.text = this._percentLabel.visible ? '…' : '';
+        } else {
+            this._percentLabel.visible = true;
+            this._percentLabel.text = `${100 - window.usedPct}%`;
+        }
+    }
+
+    // --- Menu ------------------------------------------------------------
+
+    _rebuildMenu() {
+        this.menu.removeAll();
+
+        const tier = this._snapshot?.planName ?? null;
+        this._addTitleRow(tier);
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+
+        if (!this._hasCredentials) {
+            this._addMessageRow(
+                'No Devin login found',
+                'Run “devin auth login” in a terminal, or set an API key in the preferences.',
+            );
+        } else if (!this._snapshot) {
+            this._addMessageRow(
+                this._syncError ? 'Sync failed' : 'Waiting for quota data…',
+                this._syncError ?? '',
+            );
+        } else {
+            this._addWindowSection('Daily', this._snapshot.daily);
+            this._addWindowSection('Weekly', this._snapshot.weekly);
+
+            const rows = [];
+            if (this._snapshot.overageDollars !== null)
+                rows.push(['Overage balance', Format.formatDollars(this._snapshot.overageDollars)]);
+            const cycle = Format.formatBillingCycle(this._snapshot.planStart, this._snapshot.planEnd);
+            if (cycle)
+                rows.push(['Billing cycle', cycle]);
+
+            if (rows.length > 0) {
+                this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+                for (const [label, value] of rows)
+                    this._addInfoRow(label, value);
+            }
+
+            if (this._syncError) {
+                this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+                this._addMessageRow('Sync failed — showing last data', this._syncError, true);
+            }
+        }
+
+        this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+        this._addFooterRow();
+    }
+
+    _addTitleRow(tier) {
+        const {item, box} = this._menuRow();
+        box.add_child(new St.Label({text: 'Devin Usage', style_class: 'du-menu-title'}));
+        box.add_child(new St.Widget({x_expand: true}));
+        if (tier) {
+            box.add_child(new St.Label({
+                text: tier,
+                style_class: 'du-menu-tier',
+                y_align: Clutter.ActorAlign.CENTER,
+            }));
+        }
+        this.menu.addMenuItem(item);
+    }
+
+    _addWindowSection(label, window) {
+        // Header row: window name + remaining percent
+        const {item: headItem, box: headBox} = this._menuRow();
+        headBox.add_child(new St.Label({text: label, style_class: 'du-menu-window-label'}));
+        headBox.add_child(new St.Widget({x_expand: true}));
+        this.menu.addMenuItem(headItem);
+
+        if (!window) {
+            const {item, box} = this._menuRow();
+            box.add_child(new St.Label({text: 'no data', style_class: 'du-menu-dim'}));
+            this.menu.addMenuItem(item);
+            return;
+        }
+
+        const warnAt = this._settings.get_int('warn-threshold');
+        const criticalAt = this._settings.get_int('critical-threshold');
+        const color = colorForUsage(window.usedPct, warnAt, criticalAt);
+
+        const remainingLabel = new St.Label({
+            text: `${100 - window.usedPct}% left`,
+            style_class: `du-menu-remaining ${color}`,
+        });
+        headBox.add_child(remainingLabel);
+
+        // Bar row
+        const barItem = new PopupMenu.PopupBaseMenuItem({reactive: false});
+        const bar = new UsageBar('menu');
+        bar.update((100 - window.usedPct) / 100, color);
+        barItem.add_child(bar.actor);
+        this.menu.addMenuItem(barItem);
+
+        // Reset row
+        const {item: resetItem, box: resetBox} = this._menuRow();
+        resetBox.add_child(new St.Widget({x_expand: true}));
+        resetBox.add_child(new St.Label({
+            text: `resets ${Format.formatReset(window.resetsAt)}`,
+            style_class: 'du-menu-dim',
+        }));
+        this.menu.addMenuItem(resetItem);
+    }
+
+    _addInfoRow(label, value) {
+        const {item, box} = this._menuRow();
+        box.add_child(new St.Label({text: label, style_class: 'du-menu-dim'}));
+        box.add_child(new St.Widget({x_expand: true}));
+        box.add_child(new St.Label({text: value, style_class: 'du-menu-value'}));
+        this.menu.addMenuItem(item);
+    }
+
+    _addMessageRow(title, subtitle, isError = false) {
+        const {item, box} = this._menuRow();
+        const column = new St.BoxLayout({vertical: true});
+        column.add_child(new St.Label({
+            text: title,
+            style_class: isError ? 'du-menu-error' : 'du-menu-window-label',
+        }));
+        if (subtitle) {
+            const sub = new St.Label({text: subtitle, style_class: 'du-menu-dim'});
+            sub.clutter_text.line_wrap = true;
+            column.add_child(sub);
+        }
+        box.add_child(column);
+        this.menu.addMenuItem(item);
+    }
+
+    _addFooterRow() {
+        const item = new PopupMenu.PopupBaseMenuItem({reactive: false});
+        const box = new St.BoxLayout({style_class: 'du-menu-footer', x_expand: true});
+
+        const updated = this._snapshot?.fetchedAt
+            ? `Updated ${Format.formatClock(this._snapshot.fetchedAt)}`
+            : '';
+        box.add_child(new St.Label({
+            text: updated,
+            style_class: 'du-menu-dim',
+            y_align: Clutter.ActorAlign.CENTER,
+        }));
+        box.add_child(new St.Widget({x_expand: true}));
+
+        box.add_child(this._iconButton('view-refresh-symbolic', () => this._callbacks.onRefresh()));
+        box.add_child(this._iconButton('emblem-system-symbolic', () => {
+            this.menu.close();
+            this._extension.openPreferences();
+        }));
+
+        item.add_child(box);
+        this.menu.addMenuItem(item);
+    }
+
+    _iconButton(iconName, onClicked) {
+        const button = new St.Button({
+            style_class: 'du-menu-icon-button',
+            can_focus: true,
+            child: new St.Icon({icon_name: iconName, style_class: 'du-icon-small'}),
+        });
+        button.connect('clicked', onClicked);
+        return button;
+    }
+
+    _menuRow() {
+        const item = new PopupMenu.PopupBaseMenuItem({reactive: false});
+        const box = new St.BoxLayout({style_class: 'du-menu-row', x_expand: true});
+        item.add_child(box);
+        return {item, box};
+    }
+}

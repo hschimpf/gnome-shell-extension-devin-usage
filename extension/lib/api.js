@@ -91,8 +91,9 @@ export class UsageClient {
     async fetchUsage(credentials, cancellable = null) {
         const url = `${credentials.apiOrigin}${USER_STATUS_PATH}`;
         const message = Soup.Message.new('POST', url);
-        message.requestHeaders.append('accept', 'application/json');
-        message.requestHeaders.append('connect-protocol-version', '1');
+        const headers = message.get_request_headers();
+        headers.append('accept', 'application/json');
+        headers.append('connect-protocol-version', '1');
 
         const body = JSON.stringify({
             metadata: {
@@ -103,7 +104,10 @@ export class UsageClient {
                 locale: 'en',
             },
         });
-        message.set_request_body_from_bytes('application/json', new GLib.Bytes(body));
+        message.set_request_body_from_bytes(
+            'application/json',
+            new GLib.Bytes(new TextEncoder().encode(body)),
+        );
 
         const bytes = await new Promise((resolve, reject) => {
             this._session.send_and_read_async(
