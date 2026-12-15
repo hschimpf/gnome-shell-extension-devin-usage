@@ -1,0 +1,142 @@
+/* Devin Usage — panel pill and quota bars */
+
+.du-pill {
+    spacing: 6px;
+}
+
+.du-pill-icon {
+    icon-size: 16px;
+}
+
+.du-panel-bars {
+    spacing: 2px;
+    padding: 1px 0;
+}
+
+.du-panel-percent {
+    font-size: 0.82em;
+    font-weight: 600;
+    padding-top: 1px;
+}
+
+/* Quota bar tracks: the unfilled remainder of the quota window */
+.du-bar-track {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-radius: 3px;
+}
+
+.du-panel-bar-track {
+    width: 44px;
+    height: 4px;
+}
+
+.du-menu-bar-track {
+    height: 8px;
+    border-radius: 4px;
+}
+
+/* The fill shows the quota still remaining, coloured by severity */
+.du-bar-fill {
+    border-radius: 3px;
+}
+
+.du-menu-bar-fill {
+    border-radius: 4px;
+}
+
+.du-bar-fill.du-safe {
+    background-color: #57e389;
+}
+
+.du-bar-fill.du-warning {
+    background-color: #f8e45c;
+}
+
+.du-bar-fill.du-critical {
+    background-color: #ff7800;
+}
+
+.du-bar-fill.du-exhausted {
+    background-color: #e01b24;
+}
+
+.du-bar-fill.du-muted {
+    background-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Dropdown menu layout */
+.du-menu-title {
+    font-weight: 700;
+    font-size: 1.05em;
+}
+
+.du-menu-tier {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.9em;
+}
+
+.du-menu-row {
+    spacing: 8px;
+}
+
+.du-menu-window-label {
+    font-weight: 700;
+}
+
+.du-menu-remaining {
+    font-weight: 700;
+    text-align: right;
+}
+
+.du-menu-remaining.du-safe {
+    color: #57e389;
+}
+
+.du-menu-remaining.du-warning {
+    color: #f8e45c;
+}
+
+.du-menu-remaining.du-critical {
+    color: #ff7800;
+}
+
+.du-menu-remaining.du-exhausted {
+    color: #e01b24;
+}
+
+.du-menu-dim {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.85em;
+}
+
+.du-menu-value {
+    text-align: right;
+}
+
+.du-menu-footer {
+    spacing: 6px;
+}
+
+.du-menu-icon-button {
+    border-radius: 99px;
+    padding: 6px;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.du-menu-icon-button:hover {
+    background-color: rgba(255, 255, 255, 0.18);
+}
+
+.du-menu-icon-button:active {
+    background-color: rgba(255, 255, 255, 0.28);
+}
+
+.du-menu-icon-button StIcon,
+.du-icon-small {
+    icon-size: 16px;
+}
+
+.du-menu-error {
+    color: #e01b24;
+    font-size: 0.85em;
+}
