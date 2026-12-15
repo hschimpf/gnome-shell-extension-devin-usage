@@ -1,0 +1,9 @@
+{
+  "uuid": "devin-usage@hds-solutions.net",
+  "name": "Devin Usage",
+  "description": "Track your Devin AI quota usage (daily/weekly) in the top panel, with usage alerts.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "version": 1,
+  "settings-schema": "org.gnome.shell.extensions.devin-usage",
+  "url": "https://github.com/hschimpf/devin-usage-gnome"
+}
