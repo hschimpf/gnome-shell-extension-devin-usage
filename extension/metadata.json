@@ -5,5 +5,5 @@
   "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
   "version": 1,
   "settings-schema": "org.gnome.shell.extensions.devin-usage",
-  "url": "https://github.com/hschimpf/devin-usage-gnome"
+  "url": "https://github.com/hschimpf/gnome-shell-extension-devin-usage"
 }

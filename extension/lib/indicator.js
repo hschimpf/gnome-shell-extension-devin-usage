@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
@@ -12,15 +13,19 @@ import * as Format from './format.js';
  * The panel indicator: a compact pill with the Devin icon, one or two mini
  * quota bars and an optional percentage label, plus a dropdown menu with the
  * detailed quota windows, overage balance and billing cycle.
+ *
+ * Wrapped in GObject.registerClass: plain ES6 subclassing of the shell's
+ * registered classes fails to produce a GType at construction time.
  */
-export class DevinIndicator extends PanelMenu.Button {
+export const DevinIndicator = GObject.registerClass(
+class DevinIndicator extends PanelMenu.Button {
     /**
      * @param {object} extension the Extension instance (path, openPreferences)
      * @param {Gio.Settings} settings extension settings
      * @param {object} callbacks {onMenuOpen, onRefresh, webappUrl}
      */
-    constructor(extension, settings, callbacks) {
-        super(0.0, 'Devin Usage');
+    _init(extension, settings, callbacks) {
+        super._init(0.0, 'Devin Usage');
 
         this._extension = extension;
         this._settings = settings;
@@ -43,7 +48,7 @@ export class DevinIndicator extends PanelMenu.Button {
 
         this._barsBox = new St.BoxLayout({
             style_class: 'du-panel-bars',
-            vertical: true,
+            orientation: Clutter.Orientation.VERTICAL,
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._dailyPanelBar = new UsageBar('panel');
@@ -245,7 +250,7 @@ export class DevinIndicator extends PanelMenu.Button {
 
     _addMessageRow(title, subtitle, isError = false) {
         const {item, box} = this._menuRow();
-        const column = new St.BoxLayout({vertical: true});
+        const column = new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL});
         column.add_child(new St.Label({
             text: title,
             style_class: isError ? 'du-menu-error' : 'du-menu-window-label',
@@ -299,4 +304,4 @@ export class DevinIndicator extends PanelMenu.Button {
         item.add_child(box);
         return {item, box};
     }
-}
+});
