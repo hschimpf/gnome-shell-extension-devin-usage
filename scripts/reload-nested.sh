@@ -1,37 +1,46 @@
 #!/usr/bin/env bash
-# Copy the extension into the user extensions dir and reload it inside the
-# nested test shell (started by nested-shell.sh).
+# Copy the extension into the user extensions dir and restart the nested
+# test shell so the new code is loaded fresh.
 #
-# gnome-extensions enable is a no-op when the uuid is already in
-# enabled-extensions, so the reload removes and re-adds the uuid with a gap
-# long enough for the shell's idle change handler to process both steps.
+# A full restart is the only reliable reload: gnome-extensions enable is a
+# no-op when the uuid is already enabled, ReloadExtension is deprecated,
+# and ERROR-state extensions don't recover. The nested shell starts in
+# ~10s, so this is the iteration loop.
 set -euo pipefail
 
 UUID="devin-usage@hds-solutions.net"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../extension" && pwd)"
 TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 glib-compile-schemas "$SRC/schemas"
 mkdir -p "$TARGET"
 cp -r "$SRC/." "$TARGET/"
 
-python3 - "$UUID" <<'EOF'
-import subprocess, sys, time
-uuid = sys.argv[1]
+# Stop the previous nested shell if any
+kill "$(cat /tmp/nested-shell.pid 2>/dev/null)" 2>/dev/null || true
+pkill -f "gnome-shell --devkit" 2>/dev/null || true
+sleep 1
+pkill -9 -f "mutter-devkit" 2>/dev/null || true
+sleep 1
 
-def getlist():
-    return eval(subprocess.check_output(
-        ['gsettings', 'get', 'org.gnome.shell', 'enabled-extensions'], text=True).strip())
+"$HERE/nested-shell.sh" >/dev/null 2>&1
 
-def setlist(items):
-    subprocess.run(['gsettings', 'set', 'org.gnome.shell', 'enabled-extensions', str(items)],
-                   check=True, capture_output=True)
+# Wait for the shell to come up and the extension to settle
+for i in $(seq 1 20); do
+    sleep 1
+    if grep -q "GNOME Shell started" /tmp/nested-shell.log 2>/dev/null; then
+        break
+    fi
+done
 
-items = getlist()
-if uuid in items:
-    setlist([x for x in items if x != uuid])
-    time.sleep(3)
-setlist([x for x in getlist() if x != uuid] + [uuid])
-EOF
-
-echo "Reloaded $UUID in nested shell (watch /tmp/nested-shell.log)"
+echo "--- extension errors (if any) ---"
+grep -A6 "devin-usage" /tmp/nested-shell.log 2>/dev/null | grep -vE "a11y|systemd1" | head -10 || true
+echo "--- state ---"
+export DBUS_SESSION_BUS_ADDRESS
+DBUS_SESSION_BUS_ADDRESS=$(cat /tmp/nested-bus-addr 2>/dev/null) || true
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell \
+        --method org.gnome.Shell.Extensions.GetExtensionErrors "$UUID" 2>/dev/null | head -c 300 || true
+    echo
+fi
