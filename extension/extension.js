@@ -31,7 +31,8 @@ export default class DevinUsageExtension extends Extension {
         });
         Main.panel.addToStatusArea(this.uuid, this._indicator);
 
-        for (const key of ['panel-bars', 'panel-percentage', 'warn-threshold', 'critical-threshold']) {
+        for (const key of ['panel-bars', 'panel-percentage', 'warn-threshold', 'critical-threshold',
+                           'color-safe', 'color-warning', 'color-critical', 'color-exhausted']) {
             this._settingsSignals.push(
                 this._settings.connect(`changed::${key}`, () => {
                     this._indicator.updateDisplaySettings();

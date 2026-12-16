@@ -39,7 +39,7 @@
     border-radius: 4px;
 }
 
-/* The fill shows the quota consumed, coloured by severity */
+/* The fill color is applied inline from the configured severity color */
 .du-bar-fill {
     border-radius: 3px;
 }
@@ -48,25 +48,10 @@
     border-radius: 4px;
 }
 
-.du-bar-fill.du-safe {
-    background-color: #57e389;
-}
 
-.du-bar-fill.du-warning {
-    background-color: #f8e45c;
-}
 
-.du-bar-fill.du-critical {
-    background-color: #e8321b;
-}
 
-.du-bar-fill.du-exhausted {
-    background-color: #e01b24;
-}
 
-.du-bar-fill.du-muted {
-    background-color: rgba(255, 255, 255, 0.25);
-}
 
 /* Dropdown menu layout */
 .du-menu-title {
@@ -96,21 +81,9 @@
     text-align: right;
 }
 
-.du-menu-remaining.du-safe {
-    color: #57e389;
-}
 
-.du-menu-remaining.du-warning {
-    color: #f8e45c;
-}
 
-.du-menu-remaining.du-critical {
-    color: #e8321b;
-}
 
-.du-menu-remaining.du-exhausted {
-    color: #e01b24;
-}
 
 .du-menu-dim {
     color: rgba(255, 255, 255, 0.55);

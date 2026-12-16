@@ -6,7 +6,7 @@ import St from 'gi://St';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
-import {UsageBar, colorForUsage} from './usageBar.js';
+import {UsageBar, levelForUsage} from './usageBar.js';
 import * as Format from './format.js';
 
 /**
@@ -100,6 +100,16 @@ class DevinIndicator extends PanelMenu.Button {
         this._rebuildMenu();
     }
 
+    /** Configured CSS color for a quota window, or null without data. */
+    _colorForWindow(window) {
+        if (!window)
+            return null;
+        const warnAt = this._settings.get_int('warn-threshold');
+        const criticalAt = this._settings.get_int('critical-threshold');
+        const level = levelForUsage(window.usedPct, warnAt, criticalAt);
+        return this._settings.get_string(`color-${level}`);
+    }
+
     // --- Panel -----------------------------------------------------------
 
     _layoutPanel() {
@@ -112,18 +122,12 @@ class DevinIndicator extends PanelMenu.Button {
     }
 
     _syncPanel() {
-        const warnAt = this._settings.get_int('warn-threshold');
-        const criticalAt = this._settings.get_int('critical-threshold');
-
         const syncBar = (bar, window) => {
             if (!window) {
                 bar.update(null);
                 return;
             }
-            bar.update(
-                window.usedPct / 100,
-                colorForUsage(window.usedPct, warnAt, criticalAt),
-            );
+            bar.update(window.usedPct / 100, this._colorForWindow(window));
         };
 
         syncBar(this._dailyPanelBar, this._snapshot?.daily ?? null);
@@ -218,13 +222,12 @@ class DevinIndicator extends PanelMenu.Button {
         headBox.add_child(new St.Label({text: label, style_class: 'du-menu-window-label'}));
         headBox.add_child(new St.Widget({x_expand: true}));
 
-        const warnAt = this._settings.get_int('warn-threshold');
-        const criticalAt = this._settings.get_int('critical-threshold');
-        const color = window ? colorForUsage(window.usedPct, warnAt, criticalAt) : 'du-muted';
+        const color = this._colorForWindow(window);
         if (window) {
             headBox.add_child(new St.Label({
                 text: `${window.usedPct}% used`,
-                style_class: `du-menu-remaining ${color}`,
+                style_class: 'du-menu-remaining',
+                style: `color: ${color};`,
             }));
         }
         block.add_child(headBox);

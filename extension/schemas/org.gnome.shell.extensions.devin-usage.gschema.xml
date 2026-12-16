@@ -44,6 +44,27 @@
       <description>Notify when a quota window's usage reaches this percentage. 0 disables.</description>
     </key>
 
+
+    <key name="color-safe" type="s">
+      <default>'#57e389'</default>
+      <summary>Bar color while usage is below both thresholds</summary>
+    </key>
+
+    <key name="color-warning" type="s">
+      <default>'#f8e45c'</default>
+      <summary>Bar color once usage crosses the warning threshold</summary>
+    </key>
+
+    <key name="color-critical" type="s">
+      <default>'#e8321b'</default>
+      <summary>Bar color once usage crosses the critical threshold</summary>
+    </key>
+
+    <key name="color-exhausted" type="s">
+      <default>'#e01b24'</default>
+      <summary>Bar color when a quota window is fully used</summary>
+    </key>
+
     <key name="api-key" type="s">
       <default>''</default>
       <summary>API key override</summary>

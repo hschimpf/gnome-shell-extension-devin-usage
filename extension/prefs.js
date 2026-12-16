@@ -1,8 +1,21 @@
 import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
+import Gdk from 'gi://Gdk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+const COLOR_KEYS = [
+    ['color-safe', 'Safe', 'Usage below both thresholds'],
+    ['color-warning', 'Warning', 'Usage past the warning threshold'],
+    ['color-critical', 'Critical', 'Usage past the critical threshold'],
+    ['color-exhausted', 'Exhausted', 'Quota window fully used'],
+];
+
+function rgbaToHex(rgba) {
+    const hex = v => Math.round(v * 255).toString(16).padStart(2, '0');
+    return `#${hex(rgba.red)}${hex(rgba.green)}${hex(rgba.blue)}`;
+}
 
 const PANEL_BAR_OPTIONS = ['both', 'daily', 'weekly'];
 const PANEL_BAR_LABELS = ['Daily and weekly', 'Daily only', 'Weekly only'];
@@ -92,6 +105,30 @@ export default class DevinUsagePreferences extends ExtensionPreferences {
             settings.set_int('critical-threshold', Math.round(criticalRow.value));
         });
         alertsGroup.add(criticalRow);
+
+        // --- Colors -----------------------------------------------------
+        const colorsGroup = new Adw.PreferencesGroup({
+            title: 'Colors',
+            description: 'Bar and percentage colors per severity level.',
+        });
+        page.add(colorsGroup);
+
+        for (const [key, title, subtitle] of COLOR_KEYS) {
+            const row = new Adw.ActionRow({title, subtitle});
+            const button = new Gtk.ColorDialogButton({
+                dialog: new Gtk.ColorDialog({with_alpha: false}),
+                valign: Gtk.Align.CENTER,
+            });
+            const initial = new Gdk.RGBA();
+            initial.parse(settings.get_string(key));
+            button.rgba = initial;
+            button.connect('notify::rgba', () => {
+                settings.set_string(key, rgbaToHex(button.rgba));
+            });
+            row.add_suffix(button);
+            row.activatable_widget = button;
+            colorsGroup.add(row);
+        }
 
         // --- Account ----------------------------------------------------
         const accountGroup = new Adw.PreferencesGroup({

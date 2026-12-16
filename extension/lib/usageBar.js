@@ -1,7 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 
-const COLOR_CLASSES = ['du-safe', 'du-warning', 'du-critical', 'du-exhausted', 'du-muted'];
+const MUTED_COLOR = 'rgba(255, 255, 255, 0.25)';
 
 /**
  * A horizontal quota bar: a dim track with a coloured fill whose width is
@@ -11,10 +11,9 @@ const COLOR_CLASSES = ['du-safe', 'du-warning', 'du-critical', 'du-exhausted', '
 export class UsageBar {
     constructor(variant) {
         this._fraction = 0;
-        this._colorClass = 'du-muted';
 
         this._fill = new St.Widget({
-            style_class: 'du-bar-fill du-muted',
+            style_class: 'du-bar-fill',
             y_expand: true,
             x_align: Clutter.ActorAlign.START,
         });
@@ -34,15 +33,12 @@ export class UsageBar {
 
     /**
      * @param {number|null} fraction 0..1 of quota consumed; null = no data
-     * @param {string} colorClass one of du-safe/du-warning/du-critical/du-exhausted
+     * @param {string|null} color CSS color for the fill; null falls back to muted
      */
-    update(fraction, colorClass) {
+    update(fraction, color) {
         this._fraction = fraction !== null ? Math.max(0, Math.min(1, fraction)) : 0;
-        this._colorClass = fraction !== null ? colorClass : 'du-muted';
-
-        for (const cls of COLOR_CLASSES)
-            this._fill.remove_style_class_name(cls);
-        this._fill.add_style_class_name(this._colorClass);
+        const effective = fraction !== null && color ? color : MUTED_COLOR;
+        this._fill.style = `background-color: ${effective};`;
 
         this._syncFill();
     }
@@ -53,15 +49,15 @@ export class UsageBar {
 }
 
 /**
- * Severity colour for a usage-consumed percentage against the configured
+ * Severity level for a usage-consumed percentage against the configured
  * thresholds.
  */
-export function colorForUsage(usedPct, warnAt, criticalAt) {
+export function levelForUsage(usedPct, warnAt, criticalAt) {
     if (usedPct >= 100)
-        return 'du-exhausted';
+        return 'exhausted';
     if (criticalAt > 0 && usedPct >= criticalAt)
-        return 'du-critical';
+        return 'critical';
     if (warnAt > 0 && usedPct >= warnAt)
-        return 'du-warning';
-    return 'du-safe';
+        return 'warning';
+    return 'safe';
 }
