@@ -4,6 +4,10 @@
     spacing: 6px;
 }
 
+.du-pill-meter {
+    spacing: 2px;
+}
+
 .du-pill-icon {
     icon-size: 16px;
 }
