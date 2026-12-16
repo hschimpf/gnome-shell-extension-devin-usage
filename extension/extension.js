@@ -29,7 +29,7 @@ export default class DevinUsageExtension extends Extension {
             onMenuOpen: () => this._onMenuOpen(),
             onRefresh: () => this._refresh(),
         });
-        Main.panel.addToStatusArea(this.uuid, this._indicator);
+        Main.panel.addToStatusArea(this.uuid, this._indicator, 0, this._settings.get_string('panel-position'));
 
         for (const key of ['panel-bars', 'panel-percentage', 'warn-threshold', 'critical-threshold',
                            'color-safe', 'color-warning', 'color-critical', 'color-exhausted']) {
@@ -43,6 +43,9 @@ export default class DevinUsageExtension extends Extension {
         }
         this._settingsSignals.push(
             this._settings.connect('changed::refresh-interval', () => this._restartTimer()),
+        );
+        this._settingsSignals.push(
+            this._settings.connect('changed::panel-position', () => this._recreateIndicator()),
         );
 
         this._refresh();
@@ -90,6 +93,17 @@ export default class DevinUsageExtension extends Extension {
         const stale = Date.now() - this._lastFetchEndedAt > MENU_OPEN_MIN_REFETCH_MS;
         if (stale && !this._refreshing)
             this._refresh();
+    }
+
+    /** Rebuild the indicator so it lands in the configured panel box. */
+    _recreateIndicator() {
+        this._indicator?.destroy();
+        this._indicator = new DevinIndicator(this._extensionInterface(), this._settings, {
+            onMenuOpen: () => this._onMenuOpen(),
+            onRefresh: () => this._refresh(),
+        });
+        Main.panel.addToStatusArea(this.uuid, this._indicator, 0, this._settings.get_string('panel-position'));
+        this._repaint();
     }
 
     _repaint() {

@@ -17,6 +17,9 @@ function rgbaToHex(rgba) {
     return `#${hex(rgba.red)}${hex(rgba.green)}${hex(rgba.blue)}`;
 }
 
+const POSITION_OPTIONS = ['left', 'center', 'right'];
+const POSITION_LABELS = ['Left', 'Center', 'Right'];
+
 const PANEL_BAR_OPTIONS = ['both', 'daily', 'weekly'];
 const PANEL_BAR_LABELS = ['Daily and weekly', 'Daily only', 'Weekly only'];
 const PERCENT_OPTIONS = ['off', 'daily', 'weekly'];
@@ -35,6 +38,19 @@ export default class DevinUsagePreferences extends ExtensionPreferences {
         // --- Display ----------------------------------------------------
         const displayGroup = new Adw.PreferencesGroup({title: 'Panel'});
         page.add(displayGroup);
+
+        const positionRow = new Adw.ComboRow({
+            title: 'Position',
+            subtitle: 'Where in the top panel the indicator appears',
+            model: new Gtk.StringList({strings: POSITION_LABELS}),
+        });
+        positionRow.selected = POSITION_OPTIONS.indexOf(settings.get_string('panel-position'));
+        positionRow.connect('notify::selected', () => {
+            const value = POSITION_OPTIONS[positionRow.selected];
+            if (value)
+                settings.set_string('panel-position', value);
+        });
+        displayGroup.add(positionRow);
 
         const barsRow = new Adw.ComboRow({
             title: 'Quota bars',

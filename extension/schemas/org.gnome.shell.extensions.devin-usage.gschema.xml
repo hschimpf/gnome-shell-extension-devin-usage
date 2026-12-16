@@ -30,6 +30,18 @@
       <description>Which quota window the panel percentage reports, or off to hide it.</description>
     </key>
 
+
+    <key name="panel-position" type="s">
+      <choices>
+        <choice value="left"/>
+        <choice value="center"/>
+        <choice value="right"/>
+      </choices>
+      <default>'right'</default>
+      <summary>Panel box the indicator is placed in</summary>
+      <description>Left, center (next to the clock) or right (status area) box of the top panel.</description>
+    </key>
+
     <key name="warn-threshold" type="i">
       <range min="0" max="100"/>
       <default>80</default>
