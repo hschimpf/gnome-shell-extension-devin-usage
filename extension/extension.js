@@ -126,7 +126,7 @@ export default class DevinUsageExtension extends Extension {
 
     async _doRefresh() {
         const overrideKey = this._settings.get_string('api-key');
-        const credentials = readCredentials();
+        const credentials = await readCredentials();
         if (overrideKey)
             credentials.apiKey = overrideKey;
 

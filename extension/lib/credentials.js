@@ -8,15 +8,27 @@ const CREDENTIALS_PATH = GLib.build_filenamev([
 const DEFAULT_API_ORIGIN = 'https://server.codeium.com';
 const DEFAULT_WEBAPP = 'https://app.devin.ai';
 
+function loadContentsAsync(file) {
+    return new Promise((resolve, reject) => {
+        file.load_contents_async(null, (f, res) => {
+            try {
+                resolve(f.load_contents_finish(res));
+            } catch (e) {
+                reject(e);
+            }
+        });
+    });
+}
+
 /**
  * Reads the Devin CLI credentials file (read-only, never written).
  * The file is a flat TOML document of `key = "value"` pairs written by the
  * official Devin CLI login; only the fields needed for quota lookup are
- * extracted.
+ * extracted. Async throughout: shell code must never block on file IO.
  *
- * @returns {{apiKey: string|null, apiOrigin: string, webappHost: string}}
+ * @returns {Promise<{apiKey: string|null, apiOrigin: string, webappHost: string}>}
  */
-export function readCredentials() {
+export async function readCredentials() {
     const result = {
         apiKey: null,
         apiOrigin: DEFAULT_API_ORIGIN,
@@ -24,17 +36,16 @@ export function readCredentials() {
     };
 
     const file = Gio.File.new_for_path(CREDENTIALS_PATH);
-    if (!file.query_exists(null))
-        return result;
 
     let contents;
     try {
-        const [ok, bytes] = file.load_contents(null);
-        if (!ok)
-            return result;
+        const [, bytes] = await loadContentsAsync(file);
         contents = new TextDecoder().decode(bytes);
     } catch (e) {
-        console.error(`devin-usage: failed to read credentials file: ${e.message}`);
+        // A missing file just means the user has no CLI login; anything
+        // else is worth a log line.
+        if (!e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND))
+            console.error(`devin-usage: failed to read credentials file: ${e.message}`);
         return result;
     }
 
