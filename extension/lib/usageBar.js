@@ -5,7 +5,7 @@ const COLOR_CLASSES = ['du-safe', 'du-warning', 'du-critical', 'du-exhausted', '
 
 /**
  * A horizontal quota bar: a dim track with a coloured fill whose width is
- * the fraction of quota still remaining. 'panel' is a fixed-width mini bar
+ * the fraction of quota consumed. 'panel' is a fixed-width mini bar
  * for the top pill; 'menu' expands horizontally inside the dropdown.
  */
 export class UsageBar {
@@ -33,7 +33,7 @@ export class UsageBar {
     }
 
     /**
-     * @param {number|null} fraction 0..1 of quota remaining; null = no data
+     * @param {number|null} fraction 0..1 of quota consumed; null = no data
      * @param {string} colorClass one of du-safe/du-warning/du-critical/du-exhausted
      */
     update(fraction, colorClass) {

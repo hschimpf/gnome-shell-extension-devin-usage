@@ -35,7 +35,7 @@
     border-radius: 4px;
 }
 
-/* The fill shows the quota still remaining, coloured by severity */
+/* The fill shows the quota consumed, coloured by severity */
 .du-bar-fill {
     border-radius: 3px;
 }
@@ -77,6 +77,10 @@
 
 .du-menu-row {
     spacing: 8px;
+}
+
+.du-menu-bar-block {
+    spacing: 3px;
 }
 
 .du-menu-window-label {

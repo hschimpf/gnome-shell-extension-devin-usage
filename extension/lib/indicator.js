@@ -115,7 +115,7 @@ class DevinIndicator extends PanelMenu.Button {
                 return;
             }
             bar.update(
-                (100 - window.usedPct) / 100,
+                window.usedPct / 100,
                 colorForUsage(window.usedPct, warnAt, criticalAt),
             );
         };
@@ -135,7 +135,7 @@ class DevinIndicator extends PanelMenu.Button {
             this._percentLabel.text = this._percentLabel.visible ? '…' : '';
         } else {
             this._percentLabel.visible = true;
-            this._percentLabel.text = `${100 - window.usedPct}%`;
+            this._percentLabel.text = `${window.usedPct}%`;
         }
     }
 
@@ -218,26 +218,30 @@ class DevinIndicator extends PanelMenu.Button {
         const color = colorForUsage(window.usedPct, warnAt, criticalAt);
 
         const remainingLabel = new St.Label({
-            text: `${100 - window.usedPct}% left`,
+            text: `${window.usedPct}% used`,
             style_class: `du-menu-remaining ${color}`,
         });
         headBox.add_child(remainingLabel);
 
-        // Bar row
+        // Bar row with the reset caption attached directly beneath it
         const barItem = new PopupMenu.PopupBaseMenuItem({reactive: false});
+        const barBlock = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'du-menu-bar-block',
+            x_expand: true,
+        });
         const bar = new UsageBar('menu');
-        bar.update((100 - window.usedPct) / 100, color);
-        barItem.add_child(bar.actor);
-        this.menu.addMenuItem(barItem);
-
-        // Reset row
-        const {item: resetItem, box: resetBox} = this._menuRow();
+        bar.update(window.usedPct / 100, color);
+        barBlock.add_child(bar.actor);
+        const resetBox = new St.BoxLayout({x_expand: true});
         resetBox.add_child(new St.Widget({x_expand: true}));
         resetBox.add_child(new St.Label({
             text: `resets ${Format.formatReset(window.resetsAt)}`,
             style_class: 'du-menu-dim',
         }));
-        this.menu.addMenuItem(resetItem);
+        barBlock.add_child(resetBox);
+        barItem.add_child(barBlock);
+        this.menu.addMenuItem(barItem);
     }
 
     _addInfoRow(label, value) {
