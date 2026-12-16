@@ -57,7 +57,7 @@
 }
 
 .du-bar-fill.du-critical {
-    background-color: #ff7800;
+    background-color: #e8321b;
 }
 
 .du-bar-fill.du-exhausted {
@@ -105,7 +105,7 @@
 }
 
 .du-menu-remaining.du-critical {
-    color: #ff7800;
+    color: #e8321b;
 }
 
 .du-menu-remaining.du-exhausted {
