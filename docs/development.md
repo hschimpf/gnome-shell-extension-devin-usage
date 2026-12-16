@@ -89,3 +89,21 @@ for `vertical` is committed **untested**. Next steps when resuming:
 3. Check the menu layout, then alerts (threshold logic is in
    `lib/alerter.js`).
 4. Check soup request works from within the shell (network + parse).
+
+## Incident 2026-12-16: dev copies crashed the real session twice
+
+A schema/code mismatch in the shared extensions dir aborted gnome-shell
+twice (SIGABRT in `g_settings_get_string`, "schema does not contain a key
+named 'api-key'"), killing the whole user session. Mechanism: nested-test
+copies and schema recompiles went to the real user extensions dir while
+shells were running; any shell initializing the extension in a mismatch
+window hit a missing-key critical, which is PROCESS-FATAL to gnome-shell —
+no JS try/catch can guard it. End users installing consistent zips can
+never hit this.
+
+**Architectural fix: the nested session now runs with an isolated
+`XDG_DATA_HOME` (/tmp/devin-usage-nested).** Dev copies never touch
+`~/.local/share/gnome-shell/extensions` anymore; the real install dir is
+written only by deliberate `scripts/install.sh` runs. Note the extension
+reads credentials via a HOME-relative path, so the isolated shell still
+authenticates without copying anything.

@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# Copy the extension into the user extensions dir and restart the nested
-# test shell so the new code is loaded fresh.
+# Copy the extension into the ISOLATED nested extensions dir and restart the
+# nested test shell so the new code is loaded fresh.
 #
 # A full restart is the only reliable reload: gnome-extensions enable is a
 # no-op when the uuid is already enabled, ReloadExtension is deprecated,
 # and ERROR-state extensions don't recover. The nested shell starts in
 # ~10s, so this is the iteration loop.
+#
+# The target dir is /tmp/devin-usage-nested (see nested-shell.sh) — dev
+# copies NEVER go to the real user extensions dir.
 set -euo pipefail
 
 UUID="devin-usage@hds-solutions.net"
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/../extension" && pwd)"
-TARGET="$HOME/.local/share/gnome-shell/extensions/$UUID"
+NESTED_XDG="/tmp/devin-usage-nested/xdg-data"
+TARGET="$NESTED_XDG/gnome-shell/extensions/$UUID"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 glib-compile-schemas "$SRC/schemas"
