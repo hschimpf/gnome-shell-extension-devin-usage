@@ -52,9 +52,8 @@ gnome-extensions enable devin-usage@hds-solutions.net
 ## Notes
 
 - Supported shells: GNOME 45–51.
-- Bars show the quota **remaining**, coloured green → amber → red as usage
+- Bars fill as quota is **consumed**, coloured green → amber → red as usage
   crosses the alert thresholds.
-- The Devin logo in `extension/devin-symbolic.svg` originates from
-  [ai-usagebar](https://github.com/akitaonrails/ai-usagebar) (MIT). Devin is a
-  trademark of Cognition AI; this extension is not affiliated with or endorsed
-  by Cognition.
+- The Devin logo in `extension/devin-symbolic.svg` is the official Devin
+  symbol from [devin.ai/brand](https://devin.ai/brand). Devin is a trademark of
+  Cognition AI; this extension is not affiliated with or endorsed by Cognition.
