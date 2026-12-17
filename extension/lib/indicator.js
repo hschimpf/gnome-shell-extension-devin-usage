@@ -134,18 +134,28 @@ class DevinIndicator extends PanelMenu.Button {
         syncBar(this._weeklyPanelBar, this._snapshot?.weekly ?? null);
 
         const pctSource = this._settings.get_string('panel-percentage');
-        const window = pctSource === 'daily'
-            ? this._snapshot?.daily
-            : pctSource === 'weekly'
-                ? this._snapshot?.weekly
-                : null;
+        const daily = this._snapshot?.daily ?? null;
+        const weekly = this._snapshot?.weekly ?? null;
 
-        if (pctSource === 'off' || !window) {
-            this._percentLabel.visible = pctSource !== 'off' && this._snapshot === null;
-            this._percentLabel.text = this._percentLabel.visible ? '…' : '';
-        } else {
+        let text = null;
+        if (pctSource === 'daily' && daily)
+            text = `${daily.usedPct}%`;
+        else if (pctSource === 'weekly' && weekly)
+            text = `${weekly.usedPct}%`;
+        else if (pctSource === 'both' && daily && weekly)
+            text = `${daily.usedPct}% / ${weekly.usedPct}%`;
+
+        if (pctSource === 'off') {
+            this._percentLabel.visible = false;
+            this._percentLabel.text = '';
+        } else if (text !== null) {
             this._percentLabel.visible = true;
-            this._percentLabel.text = `${window.usedPct}%`;
+            this._percentLabel.text = text;
+        } else {
+            // Configured but no data yet: show the loading placeholder only
+            // while there is no snapshot at all.
+            this._percentLabel.visible = this._snapshot === null;
+            this._percentLabel.text = this._percentLabel.visible ? '…' : '';
         }
     }
 

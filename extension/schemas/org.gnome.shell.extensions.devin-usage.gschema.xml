@@ -24,6 +24,7 @@
         <choice value="off"/>
         <choice value="daily"/>
         <choice value="weekly"/>
+        <choice value="both"/>
       </choices>
       <default>'daily'</default>
       <summary>Percentage label shown in the panel</summary>

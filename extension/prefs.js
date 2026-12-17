@@ -22,8 +22,8 @@ const POSITION_LABELS = ['Left', 'Center', 'Right'];
 
 const PANEL_BAR_OPTIONS = ['both', 'daily', 'weekly'];
 const PANEL_BAR_LABELS = ['Daily and weekly', 'Daily only', 'Weekly only'];
-const PERCENT_OPTIONS = ['off', 'daily', 'weekly'];
-const PERCENT_LABELS = ['Hidden', 'Daily', 'Weekly'];
+const PERCENT_OPTIONS = ['off', 'daily', 'weekly', 'both'];
+const PERCENT_LABELS = ['Hidden', 'Daily', 'Weekly', 'Both'];
 
 export default class DevinUsagePreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
