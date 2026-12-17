@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
 import {UsageClient} from './lib/api.js';
 import {readCredentials} from './lib/credentials.js';
@@ -23,7 +24,22 @@ export default class DevinUsageExtension extends Extension {
         this._lastFetchEndedAt = 0;
         this._settingsSignals = [];
 
-        this._alerter = new UsageAlerter((title, body) => Main.notify(title, body));
+        this._notificationSource = new MessageTray.Source({title: 'Devin Usage'});
+        Main.messageTray.add(this._notificationSource);
+
+        this._alerter = new UsageAlerter((title, body, level) => {
+            const notification = new MessageTray.Notification({
+                source: this._notificationSource,
+                title,
+                body,
+            });
+            // Warnings stay ordinary banners, but a quota nearing or at
+            // exhaustion deserves a sticky critical banner that interrupts
+            // even when notification banners are muted (Do Not Disturb).
+            if (level === 'critical' || level === 'exhausted')
+                notification.urgency = MessageTray.Urgency.CRITICAL;
+            this._notificationSource.addNotification(notification);
+        });
 
         this._indicator = new DevinIndicator(this._extensionInterface(), this._settings, {
             onMenuOpen: () => this._onMenuOpen(),
@@ -66,6 +82,8 @@ export default class DevinUsageExtension extends Extension {
 
         this._indicator?.destroy();
         this._indicator = null;
+        this._notificationSource?.destroy();
+        this._notificationSource = null;
         this._settings = null;
         this._client = null;
         this._alerter = null;

@@ -8,7 +8,7 @@ import {formatReset} from './format.js';
  */
 export class UsageAlerter {
     /**
-     * @param {(title: string, body: string) => void} notifyFn
+     * @param {(title: string, body: string, level: string) => void} notifyFn
      */
     constructor(notifyFn) {
         this._notify = notifyFn;
@@ -35,7 +35,8 @@ export class UsageAlerter {
                 continue;
 
             this._fired.set(key, level);
-            this._notify(...this._message(name, level, window, snapshot));
+            const [title, body] = this._message(name, level, window, snapshot);
+            this._notify(title, body, level);
         }
     }
 
